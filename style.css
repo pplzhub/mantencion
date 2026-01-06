@@ -1,0 +1,50 @@
+:root {
+    --primary: #2d3436;
+    --accent: #0984e3;
+    --morning: #fab1a0;
+    --evening: #a29bfe;
+    --gray: #dfe6e9;
+}
+
+* { box-sizing: border-box; font-family: 'Inter', sans-serif; }
+body { background-color: #f0f2f5; margin: 0; padding: 10px; display: flex; justify-content: center; }
+
+.app-container { width: 100%; max-width: 500px; background: white; padding: 15px; border-radius: 20px; shadow: 0 10px 25px rgba(0,0,0,0.05); }
+
+header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+h1 { font-size: 1.2rem; text-transform: capitalize; }
+
+.nav-buttons button { background: var(--gray); border: none; padding: 8px 12px; border-radius: 10px; cursor: pointer; }
+
+.legend { font-size: 0.8rem; margin-bottom: 15px; padding: 10px; background: #f9f9f9; border-radius: 10px; }
+.dot { height: 8px; width: 8px; border-radius: 50%; display: inline-block; margin-left: 10px; }
+.morning { background: var(--morning); }
+.evening { background: var(--evening); }
+
+.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+
+.day-name { text-align: center; font-size: 0.7rem; font-weight: bold; color: #b2bec3; padding-bottom: 10px; }
+
+.day {
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    cursor: pointer;
+    position: relative;
+    border-radius: 50%; /* Círculo por defecto */
+}
+
+/* Solo días laborables (Lun-Sab) tienen borde circular de color */
+.work-day { border: 2px solid var(--accent); font-weight: bold; }
+.sunday { color: #d63031; } /* Domingo en rojo */
+
+/* Modal */
+.modal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; z-index: 10; }
+.modal-content { background: white; width: 85%; max-width: 300px; padding: 20px; border-radius: 20px; text-align: center; }
+.detail-row { display: flex; align-items: center; gap: 15px; margin: 15px 0; text-align: left; }
+.circle-m, .circle-e { width: 35px; height: 35px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; }
+.circle-m { background: var(--morning); }
+.circle-e { background: var(--evening); }
+.btn-close { width: 100%; padding: 10px; border-radius: 10px; border: none; background: var(--primary); color: white; }

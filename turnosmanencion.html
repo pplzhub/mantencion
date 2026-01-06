@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mantención 2026 - Vacaciones</title>
+    <link href="https://fonts.googleapis.com/css2?family=Exo:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #020202;
+            --glass-core: rgba(10, 10, 10, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.06);
+            --accent-red: #ff3131;
+            --accent-glow: rgba(255, 49, 49, 0.5);
+            --text-high: #ffffff;
+            --text-mid: #e0e0e0;
+        }
+
+        * { box-sizing: border-box; font-family: 'Exo', sans-serif; }
+        body { background: var(--bg-body); min-height: 100vh; margin: 0; overflow: hidden; display: flex; justify-content: center; align-items: center; color: var(--text-high); }
+
+        .neon-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background: radial-gradient(circle at center, #1a0202 0%, #000 100%); overflow: hidden; }
+        .neon-light { position: absolute; border-radius: 50%; filter: blur(2px); opacity: 0.4; animation: moveLight 20s infinite linear; }
+        @keyframes moveLight { 0% { transform: rotate(0deg) translateX(100px) scale(1); opacity: 0; } 20% { opacity: 0.6; } 100% { transform: rotate(360deg) translateX(400px) scale(2); opacity: 0; } }
+
+        .app-container { width: 92%; max-width: 400px; background: var(--glass-core); backdrop-filter: blur(35px); -webkit-backdrop-filter: blur(35px); padding: 40px 25px; border-radius: 50px; border: 1px solid var(--glass-border); text-align: center; box-shadow: 0 0 80px rgba(0,0,0,1); position: relative; }
+        .logo-empresa { width: 70px; margin-bottom: 10px; filter: brightness(0) invert(1) drop-shadow(0 0 15px var(--accent-glow)); }
+        .sub-titulo { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 5px; color: var(--accent-red); font-weight: 800; margin-bottom: 2px; }
+        .main-title { font-size: 1.2rem; margin: 0 0 30px 0; font-weight: 300; color: #fff; }
+
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; padding: 0 10px; }
+        #monthDisplay { font-weight: 600; text-transform: capitalize; font-size: 1rem; }
+        .btn-nav { background: transparent; border: 1px solid var(--glass-border); color: white; width: 38px; height: 38px; border-radius: 50%; cursor: pointer; }
+
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; }
+        .day-name { font-size: 0.65rem; font-weight: 800; color: var(--accent-red); padding-bottom: 10px; }
+        .day { aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; font-size: 1rem; border-radius: 50%; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.03); color: var(--text-mid); }
+        .clickable:hover { border-color: var(--accent-red); background: rgba(255, 49, 49, 0.08); cursor: pointer; transform: scale(1.1); }
+        .sunday { color: var(--accent-red); opacity: 0.4; border-style: dashed; pointer-events: none; }
+        .past-day { opacity: 0.05; pointer-events: none; }
+        .today { background: var(--accent-red) !important; color: #fff !important; font-weight: 800; box-shadow: 0 0 30px var(--accent-red); transform: scale(1.15); z-index: 2; }
+        
+        /* Marcador de Vacaciones en el calendario */
+        .vaca-day { border-color: #fff; box-shadow: inset 0 0 10px rgba(255,255,255,0.1); }
+
+        .modal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.96); backdrop-filter: blur(20px); align-items: center; justify-content: center; z-index: 1000; }
+        .modal-content { background: #080808; border: 1px solid var(--accent-red); width: 85%; max-width: 320px; padding: 35px; border-radius: 40px; text-align: center; opacity: 0; transition: 0.4s; }
+        .modal.active .modal-content { opacity: 1; transform: translateY(0); }
+        .detail-row { display: flex; align-items: center; gap: 15px; margin: 25px 0; text-align: left; }
+        .badge { width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; border: 1px solid var(--accent-red); }
+        .btn-close { width: 100%; padding: 15px; border-radius: 25px; border: none; background: var(--accent-red); font-weight: 800; color: #fff; cursor: pointer; }
+        .vaca-tag { background: #fff; color: #000; font-size: 0.6rem; padding: 2px 8px; border-radius: 10px; font-weight: 800; margin-top: 10px; display: inline-block; }
+    </style>
+</head>
+<body>
+
+    <div class="neon-bg" id="neonBg"></div>
+
+    <div class="app-container">
+        <img src="img/logo.webp" alt="Logo" class="logo-empresa" onerror="this.style.display='none'">
+        <div class="sub-titulo">EQUIPO MANTENCIÓN</div>
+        <h2 class="main-title">Control de Turnos 2026</h2>
+        <header>
+            <button class="btn-nav" id="prevMonth">❮</button>
+            <div id="monthDisplay">-</div>
+            <button class="btn-nav" id="nextMonth">❯</button>
+        </header>
+        <div id="calendar" class="calendar-grid"></div>
+    </div>
+
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <h3 id="modalDate" style="color: #fff; margin-bottom: 5px;"></h3>
+            <div id="vacaLabel"></div>
+            
+            <div id="morningRow" class="detail-row">
+                <div class="badge">M</div>
+                <div><small style="color:var(--accent-red); letter-spacing: 1px;">MAÑANA</small><br><strong id="staffM" style="font-size: 1.2rem;"></strong></div>
+            </div>
+            
+            <div id="eveningRow" class="detail-row">
+                <div class="badge" style="opacity: 0.6;">T</div>
+                <div><small style="color:#888; letter-spacing: 1px;">TARDE</small><br><strong id="staffE" style="font-size: 1.2rem;"></strong></div>
+            </div>
+
+            <button class="btn-close" onclick="closeModal()">VOLVER</button>
+        </div>
+    </div>
+
+<script>
+    // Luces Neón
+    const bg = document.getElementById('neonBg');
+    for(let i=0; i<40; i++) {
+        const light = document.createElement('div');
+        light.className = 'neon-light';
+        const color = Math.random() > 0.5 ? '#ff3131' : '#ffffff';
+        const size = Math.random() * 4 + 2 + 'px';
+        light.style.width = size; light.style.height = size;
+        light.style.background = color;
+        light.style.boxShadow = `0 0 10px ${color}`;
+        light.style.top = '50%'; light.style.left = '50%';
+        light.style.animationDelay = Math.random() * 20 + 's';
+        bg.appendChild(light);
+    }
+
+    const hoy = new Date(); 
+    let viewDate = new Date(2026, 0, 1);
+
+    function getTurno(fecha) {
+        if (fecha.getDay() === 0) return null;
+        const mes = fecha.getMonth();
+        const dia = fecha.getDate();
+
+        // Vacaciones Gerardo (Feb 2-7) -> Todo Agustín
+        if (mes === 1 && dia >= 2 && dia <= 7) return { mañana: "Agustín", tarde: "Agustín", nota: "VACACIONES GERARDO" };
+        
+        // Vacaciones Agustín (Feb 9-14) -> Todo Gerardo
+        if (mes === 1 && dia >= 9 && dia <= 14) return { mañana: "Gerardo", tarde: "Gerardo", nota: "VACACIONES AGUSTÍN" };
+
+        const startOfYear = new Date(2026, 0, 1);
+        const diff = fecha - startOfYear;
+        const weekNum = Math.ceil((Math.floor(diff/(86400000)) + startOfYear.getDay() + 1) / 7);
+        return (weekNum % 2 === 0) ? { mañana: "Gerardo", tarde: "Agustín" } : { mañana: "Agustín", tarde: "Gerardo" };
+    }
+
+    function renderCalendar() {
+        const calendarEl = document.getElementById('calendar');
+        const monthEl = document.getElementById('monthDisplay');
+        calendarEl.innerHTML = "";
+        monthEl.innerText = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(viewDate);
+
+        ['DOM', 'LUN', 'MAR', 'MIE', 'JUE', 'VIE', 'SAB'].forEach(d => {
+            const h = document.createElement('div'); h.className = 'day-name'; h.innerText = d;
+            calendarEl.appendChild(h);
+        });
+
+        const firstDayOfMonth = new Date(viewDate.getFullYear(), viewDate.getMonth(), 1).getDay();
+        const daysInMonth = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 0).getDate();
+
+        for (let i = 0; i < firstDayOfMonth; i++) calendarEl.appendChild(document.createElement('div'));
+
+        for (let d = 1; d <= daysInMonth; d++) {
+            const date = new Date(viewDate.getFullYear(), viewDate.getMonth(), d);
+            const isSunday = date.getDay() === 0;
+            const turno = getTurno(date);
+            const isToday = date.toDateString() === hoy.toDateString();
+
+            const dayDiv = document.createElement('div');
+            dayDiv.innerText = d;
+            let classes = 'day';
+            
+            if (isSunday) classes += ' sunday';
+            else {
+                classes += ' clickable';
+                if (isToday) classes += ' today';
+                if (turno && turno.nota) classes += ' vaca-day';
+                dayDiv.onclick = () => openModal(d, monthEl.innerText, turno);
+            }
+            
+            dayDiv.className = classes;
+            calendarEl.appendChild(dayDiv);
+        }
+    }
+
+    function openModal(dia, mes, turno) {
+        const modal = document.getElementById('modal');
+        document.getElementById('modalDate').innerText = `${dia} de ${mes}`;
+        const label = document.getElementById('vacaLabel');
+        
+        if (turno.nota) {
+            label.innerHTML = `<span class="vaca-tag">${turno.nota}</span><p style="color:white; font-size:0.8rem; margin:10px 0;">TURNO DOBLE:</p>`;
+            document.getElementById('staffM').innerText = turno.mañana;
+            document.getElementById('staffE').innerText = turno.tarde;
+        } else {
+            label.innerHTML = "";
+            document.getElementById('staffM').innerText = turno.mañana;
+            document.getElementById('staffE').innerText = turno.tarde;
+        }
+        
+        modal.style.display = 'flex';
+        setTimeout(() => modal.classList.add('active'), 10);
+    }
+
+    function closeModal() {
+        const modal = document.getElementById('modal');
+        modal.classList.remove('active');
+        setTimeout(() => modal.style.display = 'none', 400);
+    }
+
+    document.getElementById('prevMonth').onclick = () => { viewDate.setMonth(viewDate.getMonth() - 1); renderCalendar(); };
+    document.getElementById('nextMonth').onclick = () => { viewDate.setMonth(viewDate.getMonth() + 1); renderCalendar(); };
+
+    window.onload = renderCalendar;
+</script>
+</body>
+</html>

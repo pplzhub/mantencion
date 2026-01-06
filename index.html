@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Turnos 2026 - Glass Edition</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f0f0f 0%, #1a1a1a 100%);
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --accent-neon: #00d2ff;
+            --morning-color: #ff9f43;
+            --evening-color: #a29bfe;
+            --text-main: #ffffff;
+            --text-dim: #b2bec3;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
+        
+        body { 
+            background: var(--bg-gradient); 
+            min-height: 100vh;
+            margin: 0; 
+            padding: 15px; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+            color: var(--text-main);
+        }
+
+        .app-container { 
+            width: 100%; 
+            max-width: 420px; 
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            padding: 25px; 
+            border-radius: 30px; 
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+        }
+
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        h1 { font-size: 1.4rem; margin: 0; text-transform: capitalize; letter-spacing: 1px; }
+
+        .nav-buttons button { 
+            background: var(--glass-bg); 
+            border: 1px solid var(--glass-border); 
+            padding: 8px 15px; 
+            border-radius: 12px; 
+            color: white;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .nav-buttons button:hover { background: rgba(255,255,255,0.15); }
+
+        .calendar-grid { 
+            display: grid; 
+            grid-template-columns: repeat(7, 1fr); 
+            gap: 10px; 
+            text-align: center;
+        }
+
+        .day-name { font-size: 0.7rem; font-weight: bold; color: var(--accent-neon); padding-bottom: 10px; opacity: 0.8; }
+
+        .day {
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            cursor: pointer;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            color: var(--text-dim);
+        }
+
+        /* Borde circular para Lun-Sab */
+        .work-day { border: 1.5px solid var(--glass-border); }
+        .work-day:hover { border-color: var(--accent-neon); background: rgba(0, 210, 255, 0.1); }
+
+        /* Domingo */
+        .sunday { color: #ff7675; opacity: 0.4; }
+
+        /* Días Pasados (Translúcidos) */
+        .past-day {
+            opacity: 0.2;
+            filter: grayscale(1);
+            pointer-events: none; /* Opcional: deshabilita clic en pasados */
+        }
+
+        /* Día Actual Neón */
+        .today {
+            background: var(--accent-neon);
+            color: #000 !important;
+            font-weight: bold;
+            box-shadow: 0 0 20px rgba(0, 210, 255, 0.5);
+            border: none;
+        }
+
+        /* Modal Glassmorphism */
+        .modal { 
+            display: none; position: fixed; top:0; left:0; width:100%; height:100%; 
+            background: rgba(0,0,0,0.8); 
+            backdrop-filter: blur(8px);
+            align-items: center; justify-content: center; z-index: 100; 
+        }
+        .modal-content { 
+            background: rgba(30, 30, 30, 0.9);
+            border: 1px solid var(--glass-border);
+            width: 85%; max-width: 320px; padding: 30px; border-radius: 25px; text-align: center;
+            color: white;
+        }
+
+        .detail-row { display: flex; align-items: center; gap: 15px; margin: 25px 0; text-align: left; }
+        .circle-icon { 
+            width: 45px; height: 45px; border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center; 
+            font-weight: bold; color: #000;
+        }
+        
+        .btn-close { 
+            width: 100%; padding: 12px; border-radius: 15px; border: none; 
+            background: var(--accent-neon); color: #000; font-weight: bold; cursor: pointer; 
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <h1 id="monthDisplay">-</h1>
+        <div class="nav-buttons">
+            <button id="prevMonth">❮</button>
+            <button id="nextMonth">❯</button>
+        </div>
+    </header>
+
+    <div id="calendar" class="calendar-grid"></div>
+</div>
+
+<div id="modal" class="modal">
+    <div class="modal-content">
+        <h3 id="modalDate" style="margin-top:0; color: var(--accent-neon);"></h3>
+        <div class="detail-row">
+            <div class="circle-icon" style="background:var(--morning-color)">M</div>
+            <div><strong style="color:var(--morning-color)">Mañana</strong><br><span id="staffM"></span></div>
+        </div>
+        <div class="detail-row">
+            <div class="circle-icon" style="background:var(--evening-color)">T</div>
+            <div><strong style="color:var(--evening-color)">Tarde</strong><br><span id="staffE"></span></div>
+        </div>
+        <button class="btn-close" onclick="closeModal()">CERRAR</button>
+    </div>
+</div>
+
+<script>
+    // Fecha actual para lógica de días pasados
+    const hoy = new Date(); 
+    let viewDate = new Date(2026, 0, 1);
+
+    function getTurno(fecha) {
+        if (fecha.getDay() === 0) return null;
+
+        const startOfYear = new Date(2026, 0, 1);
+        const diff = fecha - startOfYear;
+        const oneDay = 1000 * 60 * 60 * 24;
+        const dayOfYear = Math.floor(diff / oneDay);
+        
+        // Ajuste semana: El 5-10 de enero (Semana 2 calendario) -> Gerardo Mañana
+        const weekNum = Math.ceil((dayOfYear + startOfYear.getDay() + 1) / 7);
+
+        // weekNum % 2 === 0 asegura que la semana del 5 de enero sea Gerardo Mañana
+        if (weekNum % 2 === 0) {
+            return { mañana: "Gerardo", tarde: "Agustín" };
+        } else {
+            return { mañana: "Agustín", tarde: "Gerardo" };
+        }
+    }
+
+    function renderCalendar() {
+        const calendarEl = document.getElementById('calendar');
+        const monthEl = document.getElementById('monthDisplay');
+        
+        calendarEl.innerHTML = "";
+        const year = viewDate.getFullYear();
+        const month = viewDate.getMonth();
+
+        monthEl.innerText = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(viewDate);
+
+        ['Dom', 'Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab'].forEach(d => {
+            const h = document.createElement('div');
+            h.className = 'day-name';
+            h.innerText = d;
+            calendarEl.appendChild(h);
+        });
+
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+        for (let i = 0; i < firstDay; i++) calendarEl.appendChild(document.createElement('div'));
+
+        for (let d = 1; d <= daysInMonth; d++) {
+            const date = new Date(year, month, d);
+            const isSunday = date.getDay() === 0;
+            const turno = getTurno(date);
+            
+            // Lógica de estado (pasado, hoy, futuro)
+            const isPast = date < new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+            const isToday = date.toDateString() === hoy.toDateString();
+
+            const dayDiv = document.createElement('div');
+            dayDiv.innerText = d;
+            
+            let classes = 'day';
+            if (isSunday) classes += ' sunday';
+            else classes += ' work-day';
+            if (isPast) classes += ' past-day';
+            if (isToday) classes += ' today';
+            
+            dayDiv.className = classes;
+
+            if (!isSunday) {
+                dayDiv.onclick = () => {
+                    document.getElementById('modalDate').innerText = d + " de " + monthEl.innerText;
+                    document.getElementById('staffM').innerText = turno.mañana;
+                    document.getElementById('staffE').innerText = turno.tarde;
+                    document.getElementById('modal').style.display = 'flex';
+                };
+            }
+            calendarEl.appendChild(dayDiv);
+        }
+    }
+
+    function closeModal() { document.getElementById('modal').style.display = 'none'; }
+
+    document.getElementById('prevMonth').onclick = () => { viewDate.setMonth(viewDate.getMonth() - 1); renderCalendar(); };
+    document.getElementById('nextMonth').onclick = () => { viewDate.setMonth(viewDate.getMonth() + 1); renderCalendar(); };
+
+    window.onload = renderCalendar;
+</script>
+
+</body>
+</html>
